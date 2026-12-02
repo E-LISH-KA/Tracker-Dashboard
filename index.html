@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tracker Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clean campus admin tool, friendly and calm
+   IDEA: the equipment-room clipboard, made live: who has what, is it still here
+   PICTURE: status tiles + area cards on the overview, a floor plan on the map page
+   COLOUR and TYPE: white ground, royal blue primary, green/amber/red only for status; IBM Plex Sans Thai
+   LAYOUT: left sidebar menu with arrows, one page at a time; menu becomes a top strip on phones */
+:root{color-scheme:light;--bg:#ffffff;--soft:#f3f6fc;--soft2:#e8eefb;--line:#dde4f0;--ink:#16223a;--mute:#5d6b85;--blue:#1f4fd8;--blue2:#163ba8;--blueBg:#e9f0ff;--ok:#12805c;--okBg:#e3f6ee;--warn:#a85d00;--warnBg:#fff3df;--bad:#c62f2f;--badBg:#fde9e9;--use:#1f4fd8;--useBg:#e9f0ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 14px;min-height:40px}
+button:hover{border-color:var(--blue);color:var(--blue)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+button.pri{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+button.pri:hover{background:var(--blue2);color:#fff}
+button.sm{min-height:34px;padding:4px 11px;font-size:14px}
+input,select{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:42px;font-size:16px}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 20px;border-bottom:1px solid var(--line);background:#fff;position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px;color:var(--blue)}
+.brand i{width:30px;height:30px;border-radius:9px;background:var(--blue);display:grid;place-items:center}
+.brand small{font-weight:400;font-size:13px;color:var(--mute)}
+.hctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.clock{font-variant-numeric:tabular-nums;color:var(--mute);white-space:nowrap;font-size:14px}
+.caption{display:none;background:var(--blue);color:#fff;font-weight:600;padding:10px 20px;font-size:16.5px}
+.caption.on{display:block}
+.shell{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:calc(100vh - 66px)}
+.shell.mini{grid-template-columns:72px minmax(0,1fr)}
+nav{border-right:1px solid var(--line);background:var(--soft);padding:14px 10px;display:flex;flex-direction:column;gap:4px}
+nav a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;color:var(--ink);text-decoration:none;font-weight:500}
+nav a svg{flex:none}
+nav a .lbl{flex:1}
+nav a .arr{color:var(--mute);transition:transform .15s}
+nav a:hover{background:var(--soft2)}
+nav a.on{background:var(--blue);color:#fff}
+nav a.on .arr{color:#fff;transform:translateX(3px)}
+nav .badge{background:var(--bad);color:#fff;border-radius:99px;font-size:12px;padding:0 7px;min-width:20px;text-align:center}
+nav a.on .badge{background:#fff;color:var(--bad)}
+.shell.mini nav .lbl,.shell.mini nav .arr{display:none}
+.shell.mini nav a{justify-content:center;position:relative}
+.shell.mini nav .badge{position:absolute;top:4px;right:6px}
+.collapse{margin-top:auto;display:flex;justify-content:flex-end}
+.shell.mini .collapse{justify-content:center}
+@media(max-width:760px){
+ .shell,.shell.mini{grid-template-columns:minmax(0,1fr)}
+ nav{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:8px}
+ nav a{flex:none;padding:8px 12px}nav a .arr,.collapse{display:none}
+ .shell.mini nav .lbl{display:inline}
+}
+main{padding:22px clamp(14px,3vw,32px) 48px;display:grid;gap:18px;align-content:start}
+.ph{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px}
+.ph h1{margin:0;font-size:26px;line-height:1.2}
+.ph p{margin:2px 0 0;color:var(--mute)}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}
+.card h2{font-size:16.5px;margin:0 0 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.card h2 small{font-weight:400;color:var(--mute);font-size:13.5px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stat{border-radius:14px;padding:14px 16px;background:var(--soft);border:1px solid var(--line)}
+.stat b{display:block;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat span{color:var(--mute);font-size:14px}
+.stat.ok b{color:var(--ok)}.stat.use b{color:var(--blue)}.stat.bad b{color:var(--bad)}
+.areas{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.area{border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:8px;cursor:pointer;background:#fff}
+.area:hover{border-color:var(--blue)}
+.area .t{display:flex;justify-content:space-between;align-items:center;font-weight:600}
+.gw{font-size:12px;color:var(--ok);background:var(--okBg);padding:1px 8px;border-radius:99px;font-weight:500}
+.pills{display:flex;flex-wrap:wrap;gap:5px}
+.pill{font-size:12.5px;background:var(--soft);border-radius:8px;padding:2px 8px;white-space:nowrap}
+.two{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px}
+@media(max-width:1000px){.two{grid-template-columns:minmax(0,1fr)}}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border-radius:99px;min-height:34px;padding:3px 14px;font-size:14px}
+.chips button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{font-size:13px;color:var(--mute);font-weight:500;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+.tbl td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tbl tr.row{cursor:pointer}.tbl tr.row:hover td{background:var(--soft)}
+.tbl tr.sel td{background:var(--blueBg)}
+.nm{font-weight:600}.sub{color:var(--mute);font-size:13px}
+.st{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;padding:3px 10px;border-radius:99px;white-space:nowrap}
+.st::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.s-free{background:var(--okBg);color:var(--ok)}.s-use{background:var(--useBg);color:var(--use)}.s-warn{background:var(--warnBg);color:var(--warn)}.s-bad{background:var(--badBg);color:var(--bad)}
+.led{animation:blink .35s steps(2) infinite}
+@keyframes blink{50%{opacity:.15}}
+@media(prefers-reduced-motion:reduce){.led{animation:none}}
+.ledtag{font-size:12px;color:var(--blue);font-weight:600}
+.detail{display:grid;gap:12px;align-content:start}
+.detail .big{font-size:20px;font-weight:700;margin:0}
+.kv{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:6px 10px;font-size:14.5px}
+.kv dt{color:var(--mute)}.kv dd{margin:0;font-weight:500}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.rssi{display:grid;gap:5px;font-size:13px}
+.rssi div{display:grid;grid-template-columns:6.5em minmax(0,1fr) 3.5em;gap:8px;align-items:center}
+.bar{height:8px;border-radius:4px;background:var(--soft2);overflow:hidden}.bar i{display:block;height:100%;background:#9fb3dd}.bar i.best{background:var(--blue)}
+.plan{width:100%;height:auto;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mute);margin-top:10px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.list{display:grid;gap:10px}
+.alert{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-radius:12px;border:1px solid}
+.alert.bad{background:var(--badBg);border-color:#f3c0c0}.alert.warn{background:var(--warnBg);border-color:#f2d3a0}
+.alert .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:700;color:#fff}
+.alert.bad .ic{background:var(--bad)}.alert.warn .ic{background:var(--warn)}
+.req{padding:12px 14px;border-radius:12px;border:1px solid var(--line);display:grid;gap:8px;background:#fff}
+.req.new{border-color:var(--blue);background:var(--blueBg)}
+.empty{color:var(--mute);font-size:14.5px;padding:6px 0}
+.log{display:grid;gap:0}
+.log>div{display:grid;grid-template-columns:4em minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.log span{color:var(--mute);font-variant-numeric:tabular-nums}
+.modal{position:fixed;inset:0;background:rgba(15,25,50,.5);display:none;place-items:center;padding:16px;z-index:20}
+.modal.on{display:grid}
+.phone{width:min(360px,100%);background:#fff;border-radius:30px;padding:18px 18px 22px;border:7px solid #16223a;box-shadow:0 24px 60px rgba(10,20,50,.35)}
+.phone .url{font-size:12.5px;background:var(--soft);border-radius:99px;padding:5px 12px;color:var(--mute);margin-bottom:12px}
+.phone .nfc{display:flex;align-items:center;gap:8px;color:var(--blue);font-size:13px;font-weight:600;margin-bottom:6px}
+.phone h3{margin:0 0 4px;font-size:21px}
+.phone .stack{display:grid;gap:8px;margin-top:12px}
+.phone .rq{background:var(--blueBg);border-radius:12px;padding:10px;font-size:14px;display:grid;gap:8px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:12px;font-weight:500;box-shadow:0 8px 30px rgba(0,0,0,.25);display:none;z-index:30;max-width:92vw}
+.toast.on{display:block}
+.pop{position:fixed;right:20px;bottom:20px;width:min(400px,calc(100vw - 32px));background:#fff;border:2px solid var(--blue);border-radius:16px;padding:14px 16px;display:none;gap:10px;z-index:15;box-shadow:0 16px 40px rgba(20,40,100,.18)}
+.pop.on{display:grid}
+.task{display:grid;gap:8px;padding:12px 0;border-top:1px solid var(--line)}
+.task.done{color:var(--mute)}
+.row2{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.scroll{overflow-x:auto}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.note{color:var(--mute);font-size:13px}
+@media(max-width:600px){.hide-s{display:none}.tbl td,.tbl th{padding:9px 6px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M4 7l8-4 8 4v10l-8 4-8-4z"/><path d="M12 11v10M4 7l8 4 8-4"/></svg></i>Tracker <small>Web Dashboard · prototype</small></div>
+  <div class="hctl">
+    <label class="clock" for="who">เข้าสู่ระบบเป็น</label>
+    <select id="who"></select>
+    <span class="clock" id="clock">13:00</span>
+    <button class="sm" id="plus">+1 ชม.</button>
+    <button class="sm pri" id="demo">เล่นฉาก demo</button>
+    <button class="sm" id="reset">รีเซ็ต</button>
+  </div>
+</header>
+<div class="caption" id="cap"></div>
+<div class="shell" id="shell">
+  <nav id="nav" aria-label="เมนูหลัก"></nav>
+  <main id="main"></main>
+</div>
+<div class="modal" id="nfc"><div class="phone" id="phone"></div></div>
+<div class="pop" id="pop" role="status"></div>
+<div class="toast" id="toast"></div>
+<script>
+{
+const AREAS=[
+ {id:'CLUB',name:'ห้องชมรมถ่ายภาพ',x:20,y:20,w:290,h:150},
+ {id:'701',name:'แล็บ 701',x:330,y:20,w:290,h:150},
+ {id:'702',name:'แล็บ 702',x:20,y:215,w:290,h:150},
+ {id:'STORE',name:'ห้องเก็บของแล็บ',x:330,y:215,w:290,h:150}];
+const AN=id=>id==='OUT'?'นอกพื้นที่':(AREAS.find(a=>a.id===id)||{}).name||id;
+const USERS=['มายด์','บอส','ฟ้า','อ.วิชัย (ผู้ดูแล)'];
+const SEED=()=>[
+ {id:'C01',name:'กล้อง Sony A7 IV',g:'ชมรม',home:'CLUB',room:'CLUB',bat:86},
+ {id:'C02',name:'เลนส์ 70-200',g:'ชมรม',home:'CLUB',room:'CLUB',holder:'บอส',since:-30,bat:74},
+ {id:'C03',name:'ไมค์ไร้สาย',g:'ชมรม',home:'CLUB',room:'CLUB',bat:91},
+ {id:'C04',name:'ขาตั้งกล้อง',g:'ชมรม',home:'CLUB',room:'OUT',holder:'ฟ้า',since:-60,bat:66},
+ {id:'L01',name:'Oscilloscope #1',g:'แล็บ',home:'702',room:'702',bat:80},
+ {id:'L02',name:'Oscilloscope #2',g:'แล็บ',home:'702',room:'701',holder:'ฟ้า',since:-40,bat:71},
+ {id:'L03',name:'มัลติมิเตอร์ #1',g:'แล็บ',home:'701',room:'701',bat:12},
+ {id:'L04',name:'มัลติมิเตอร์ #2',g:'แล็บ',home:'701',room:'STORE',holder:'บอส',since:-20,bat:88},
+ {id:'L05',name:'Function generator',g:'แล็บ',home:'702',room:'702',bat:93},
+ {id:'L06',name:'ชุดหัวแร้งบัดกรี',g:'แล็บ',home:'STORE',room:'701',holder:'มายด์',since:-200,bat:57}];
+const LOAN=180;
+const PAGES=[
+ {id:'overview',t:'ภาพรวม',d:'M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-4H4zM14 7h6V4h-6z'},
+ {id:'items',t:'ของทั้งหมด',d:'M4 6h16M4 12h16M4 18h10'},
+ {id:'map',t:'ผังพื้นที่',d:'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14'},
+ {id:'requests',t:'คำขอใช้',d:'M4 5h16v11H8l-4 4z'},
+ {id:'alerts',t:'แจ้งเตือน',d:'M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6zM10 19a2 2 0 0 0 4 0'},
+ {id:'history',t:'ประวัติ',d:'M12 7v5l3 2M3 12a9 9 0 1 0 3-6.7M3 4v4h4'}];
+let reqSig='',S,timer,demoRun=false,test=null,results=[],page='overview',filter='all',q='';
+try{results=JSON.parse(localStorage.getItem('trk2-results')||'[]')}catch(e){results=[]}
+const $=id=>document.getElementById(id);
+const H=new Proxy({},{set(o,k,v){setH(k,v);return true}});
+const setH=(id,h)=>{const e=typeof id==='string'?$(id):id;if(e&&e._h!==h){e.innerHTML=h;e._h=h}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ico=(d,s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+function fresh(){
+  const items=SEED().map(it=>({...it,holder:it.holder||null,since:it.since??null,due:it.holder?it.since+LOAN:null,est:it.room,ema:{},cand:null,candN:0,miss:0,led:0}));
+  return{min:0,items,reqs:[],log:[],me:'มายด์',sel:'C01',rid:1};
+}
+const clock=m=>{const t=13*60+Math.floor(m);return String(Math.floor(t/60)%24).padStart(2,'0')+':'+String(t%60).padStart(2,'0')};
+function log(t){S.log.unshift({t:clock(S.min),txt:t});S.log.length=Math.min(S.log.length,80)}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)}
+const it=id=>S.items.find(i=>i.id===id);
+// ---- location from RSSI ----
+const C=a=>[a.x+a.w/2,a.y+a.h/2];
+function rssi(item,a){if(item.room==='OUT')return -100;const b=AREAS.find(x=>x.id===item.room);const[ax,ay]=C(a),[bx,by]=C(b);
+  return -48-18*Math.log10(1+Math.hypot(ax-bx,ay-by)/20)-(item.room===a.id?0:8)+(Math.random()*8-4)}
+function locate(i){
+  AREAS.forEach(a=>{const v=rssi(i,a);i.ema[a.id]=i.ema[a.id]==null?v:i.ema[a.id]*.65+v*.35});
+  if(i.room==='OUT'){if(++i.miss>=3)i.est='OUT';return}
+  i.miss=0;let best=null;AREAS.forEach(a=>{if(!best||i.ema[a.id]>i.ema[best])best=a.id});
+  if(i.est==='OUT'){i.est=best;return}
+  if(best!==i.est&&i.ema[best]-i.ema[i.est]>4){if(i.cand===best){if(++i.candN>=3){i.est=best;i.cand=null}}else{i.cand=best;i.candN=1}}else i.cand=null;
+}
+function status(i){
+  if(i.holder&&S.min>i.due)return{k:'bad',t:'เลยเวลาคืน',c:'s-bad'};
+  if(!i.holder&&i.est==='OUT')return{k:'bad',t:'ออกนอกพื้นที่โดยไม่มีผู้ยืม',c:'s-bad'};
+  if(!i.holder&&i.est!==i.home)return{k:'warn',t:'ย้ายห้องโดยไม่มีผู้ยืม',c:'s-warn'};
+  if(i.holder)return{k:'use',t:'ยืมโดย '+i.holder,c:'s-use'};
+  return{k:'free',t:'ว่าง',c:'s-free'};
+}
+function alerts(){
+  const a=[];S.items.forEach(i=>{const s=status(i);
+    if(s.k==='bad'&&i.holder)a.push({lv:'bad',i,t:`${i.name} เลยเวลาคืน`,d:`ยืมโดย ${i.holder} · ครบกำหนด ${clock(i.due)}`});
+    else if(s.k==='bad')a.push({lv:'bad',i,t:`${i.name} ออกนอกพื้นที่โดยไม่มีผู้ยืม`,d:`ไม่มี gateway ไหนเห็นแท็ก · ห้องประจำ ${AN(i.home)}`});
+    else if(s.k==='warn')a.push({lv:'warn',i,t:`${i.name} ย้ายห้องโดยไม่มีผู้ยืม`,d:`ตอนนี้อยู่ ${AN(i.est)} · ห้องประจำ ${AN(i.home)}`});
+    if(i.bat<20)a.push({lv:'warn',i,t:`แบตแท็ก ${i.name} เหลือ ${i.bat}%`,d:'ควรชาร์จก่อนแท็กดับ (แท็กดับจะดูเหมือนออกนอกพื้นที่)'})});
+  return a;
+}
+let prevUnauth={};
+function tick(){
+  S.min+=1/3;
+  S.items.forEach(i=>{locate(i);if(i.led>0)i.led--;const s=status(i);
+    if(s.k!=='free'&&s.k!=='use'&&!prevUnauth[i.id]&&!i.holder){log(`<b>${esc(i.name)}</b> ${s.t}`)}prevUnauth[i.id]=(s.k==='bad'||s.k==='warn')&&!i.holder});
+  update();
+}
+// ---- actions ----
+function borrow(id,who){const i=it(id);i.holder=who;i.since=S.min;i.due=S.min+LOAN;log(`<b>${esc(who)}</b> ยืม <b>${esc(i.name)}</b> (แตะ NFC) · คืนภายใน ${clock(i.due)}`)}
+function giveBack(id){const i=it(id);log(`<b>${esc(i.holder)}</b> คืน <b>${esc(i.name)}</b> ที่ ${AN(i.est)}`);i.holder=null;i.since=null;i.due=null;if(i.est!=='OUT')i.home=i.est;
+  S.reqs.forEach(r=>{if(r.item===id&&r.status==='pending'){r.status='done';r.reply='คืนของแล้ว'}})}
+function ask(id,who){const i=it(id);if(!i.holder||i.holder===who)return;
+  S.reqs.unshift({id:S.rid++,item:id,from:who,to:i.holder,t:clock(S.min),status:'pending',reply:null});i.led=24;
+  const r=S.reqs[0];log(`<b>${esc(who)}</b> ขอใช้ <b>${esc(i.name)}</b> → LED บนแท็กกระพริบ`);
+  if(who===S.me){toast('ส่งคำขอแล้ว · LED บนแท็กกำลังกระพริบเตือน '+i.holder);if(!demoRun)setTimeout(()=>{if(r.status==='pending'&&r.to!==S.me)reply(r.id,'ใช้เสร็จ 15 นาที');update()},6000)}
+  else{toast(`${who} ขอใช้ ${i.name} ที่คุณยืมอยู่`)}}
+function handoff(rid){const r=S.reqs.find(x=>x.id===rid),i=it(r.item);r.status='done';r.reply='ส่งต่อให้แล้ว มารับได้เลย';
+  log(`<b>${esc(r.to)}</b> ส่งต่อ <b>${esc(i.name)}</b> ให้ <b>${esc(r.from)}</b> · ระบบเปลี่ยนผู้ยืมให้อัตโนมัติ`);i.holder=r.from;i.since=S.min;i.due=S.min+LOAN;if(S.me===r.from)toast(`${r.to} ส่งต่อ ${i.name} ให้คุณแล้ว`)}
+const QUICK=['ยังใช้อยู่','ใช้เสร็จ 15 นาที','วางไว้ที่ห้องชมรมแล้ว'];
+function replyUI(r,pre){return`<div class="acts">${QUICK.map(t=>`<button class="sm" data-rep="${r.id}" data-t="${t}">${t}</button>`).join('')}<button class="sm pri" data-hand="${r.id}">ส่งต่อให้ ${esc(r.from)} เลย</button></div>
+  <div class="row2"><input id="${pre}${r.id}" placeholder="พิมพ์ตอบเอง เช่น อยู่โต๊ะริมหน้าต่าง" style="flex:1;min-width:160px;min-height:38px"><button class="sm" data-custom="${r.id}" data-pre="${pre}">ส่ง</button></div>`}
+function simIncoming(){const mine=S.items.filter(i=>i.holder===S.me);if(!mine.length){toast('คุณยังไม่ได้ยืมของ ลองยืมของก่อน (แตะ NFC ที่ของ)');return}
+  const i=mine[Math.floor(Math.random()*mine.length)];const from=USERS.filter(u=>u!==S.me&&!u.includes('ผู้ดูแล'))[Math.floor(Math.random()*2)];ask(i.id,from);update()}
+function reply(rid,txt){const r=S.reqs.find(x=>x.id===rid);r.status='done';r.reply=txt;log(`<b>${esc(r.to)}</b> ตอบ ${esc(r.from)}: “${esc(txt)}”`);if(S.me===r.from)toast(`${r.to} ตอบ: ${txt}`)}
+function flash(id){const i=it(id);i.led=18;log(`กระพริบ LED ที่ <b>${esc(i.name)}</b>`)}
+// ---- navigation ----
+function renderNav(){
+  const n=alerts().length,rq=S.reqs.filter(r=>r.to===S.me&&r.status==='pending').length;
+  H.nav=PAGES.map(p=>{const b=p.id==='alerts'&&n?n:p.id==='requests'&&rq?rq:0;
+    return`<a href="#${p.id}" class="${page===p.id?'on':''}" title="${p.t}">${ico(p.d)}<span class="lbl">${p.t}</span>${b?`<span class="badge">${b}</span>`:''}<span class="arr">${ico('M9 6l6 6-6 6',16)}</span></a>`}).join('')+
+   `<div class="collapse"><button class="sm" data-mini="1" aria-label="ย่อหรือขยายเมนู">${ico($('shell').classList.contains('mini')?'M9 6l6 6-6 6':'M15 6l-6 6 6 6',16)}</button></div>`;
+}
+function go(p){if(location.hash!=='#'+p)location.hash=p;else route()}
+function route(){const h=location.hash.slice(1);page=PAGES.some(p=>p.id===h)?h:'overview';build()}
+window.addEventListener('hashchange',route);
+// ---- pages: build once, update parts each tick ----
+const head=(t,s,extra='')=>`<div class="ph"><div><h1>${t}</h1><p>${s}</p></div>${extra}</div>`;
+function build(){
+  const m=$('main');
+  if(page==='overview')m.innerHTML=head('ภาพรวม','ของส่วนกลางอยู่ในพื้นที่ไหม และถ้าไม่อยู่ อยู่กับใคร')+
+    `<div class="stats" id="stats"></div><section class="card"><h2>พื้นที่ <small>gateway 1 ตัวต่อพื้นที่</small></h2><div class="areas" id="areas"></div></section>
+     <div class="two"><section class="card"><h2>นอกพื้นที่ตอนนี้ <small>รู้ว่าอยู่กับใคร</small></h2><div class="list" id="outs"></div></section>
+     <section class="card"><h2>แจ้งเตือนล่าสุด <a href="#alerts" class="note">ดูทั้งหมด ›</a></h2><div class="list" id="ovAlerts"></div></section></div>`;
+  if(page==='items')m.innerHTML=head('ของทั้งหมด','ค้นหา ดูสถานะ ขอใช้ หรือสั่งให้ LED บนแท็กกระพริบ')+
+    `<div class="row2"><input id="q" placeholder="ค้นหา เช่น กล้อง, Oscilloscope" value="${esc(q)}" style="flex:1;min-width:220px"><div class="chips" id="chips"></div></div>
+     <div class="two"><section class="card"><div class="scroll"><table class="tbl"><thead><tr><th>ของ</th><th>สถานะ</th><th class="hide-s">อยู่ที่</th><th class="hide-s n">แบต</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+     <section class="card detail"><div class="detail" id="detTop"></div><div id="detR"></div></section></div>`;
+  if(page==='map')m.innerHTML=head('ผังพื้นที่','จุดในแต่ละห้องมาจากค่า RSSI ที่ gateway ได้ยิน')+
+    `<div class="two"><section class="card"><svg class="plan" id="plan" viewBox="0 0 640 385" role="img" aria-label="ผังพื้นที่และตำแหน่งของ"></svg>
+     <div class="legend"><span><i class="dot" style="background:var(--ok)"></i>ว่าง</span><span><i class="dot" style="background:var(--blue)"></i>มีคนยืม</span><span><i class="dot" style="background:var(--warn)"></i>ย้ายห้องโดยไม่มีผู้ยืม</span><span><i class="dot" style="background:var(--bad)"></i>เลยเวลาคืน</span></div></section>
+     <section class="card"><h2>นอกพื้นที่ <small>ไม่มี gateway ไหนเห็น</small></h2><div class="list" id="outs"></div>
+     <h2 style="margin-top:18px">จำลองเหตุการณ์</h2><div class="acts"><button class="sm" id="evOut">หยิบของออกไปโดยไม่ยืม</button><button class="sm" id="evMove">ย้ายของไปห้องอื่นโดยไม่ยืม</button><button class="sm" id="evWalk">ผู้ยืมพาของออกนอกพื้นที่</button><button class="sm" id="evBack">นำของกลับเข้าห้อง</button></div></section></div>`;
+  if(page==='requests')m.innerHTML=head('คำขอใช้','ขอใช้ของจากคนที่ยืมอยู่ แท็กบนของจะกระพริบเตือนเขา',`<button id="simIn">จำลอง: มีคนขอใช้ของที่ฉันยืม</button>`)+
+    `<div class="two"><section class="card"><h2>ส่งถึงฉัน <small>ตอบได้ทันที</small></h2><div class="list" id="inc"></div></section><section class="card"><h2>ที่ฉันขอไป</h2><div class="list" id="outReq"></div></section></div>`;
+  if(page==='alerts')m.innerHTML=head('แจ้งเตือน','ของที่ต้องตาม: ออกนอกพื้นที่โดยไม่มีผู้ยืม · เลยเวลาคืน · แบตต่ำ')+`<section class="card"><div class="list" id="alList"></div></section>`;
+  if(page==='history')m.innerHTML=head('ประวัติ','ทุกการยืม คืน ขอใช้ และแจ้งเตือน บันทึกอัตโนมัติ')+`<section class="card"><div class="log" id="logList"></div><p class="note" style="margin-top:12px">ชื่อคน ของ และเวลาในหน้านี้เป็นข้อมูลตัวอย่างสำหรับ prototype</p></section>`;
+  bind();update();renderNav();
+}
+function bind(){
+  if($('simIn'))$('simIn').onclick=simIncoming;reqSig='';
+  if($('q'))$('q').oninput=e=>{q=e.target.value;update()};
+  if($('evOut'))$('evOut').onclick=()=>{const c=S.items.filter(i=>!i.holder&&i.room!=='OUT');if(!c.length)return;const i=c[Math.floor(Math.random()*c.length)];i.room='OUT';toast(`มีคนหยิบ ${i.name} ออกไปโดยไม่ยืม`)};
+  if($('evMove'))$('evMove').onclick=()=>{const c=S.items.filter(i=>!i.holder&&i.room!=='OUT');if(!c.length)return;const i=c[Math.floor(Math.random()*c.length)];const to=AREAS.filter(a=>a.id!==i.room)[Math.floor(Math.random()*3)].id;i.room=to;toast(`${i.name} ถูกย้ายไป ${AN(to)}`)};
+  if($('evWalk'))$('evWalk').onclick=()=>{const c=S.items.filter(i=>i.holder&&i.room!=='OUT');if(!c.length)return;const i=c[0];i.room='OUT';toast(`${i.holder} พา ${i.name} ออกนอกพื้นที่`)};
+  if($('evBack'))$('evBack').onclick=()=>{S.items.filter(i=>i.room==='OUT').forEach(i=>i.room=i.home);toast('นำของกลับเข้าห้องประจำแล้ว')};
+}
+function rowsFor(){return S.items.filter(i=>{const s=status(i);
+  if(filter==='free'&&s.k!=='free')return false;if(filter==='use'&&!i.holder)return false;if(filter==='alert'&&!(s.k==='bad'||s.k==='warn'))return false;
+  return !q||i.name.toLowerCase().includes(q.toLowerCase())})}
+function loc(i){return i.est==='OUT'?'นอกพื้นที่':AN(i.est)}
+function outItem(i){const s=status(i);return`<div class="req" data-open="${i.id}" style="cursor:pointer"><div class="row2" style="justify-content:space-between"><span class="nm">${esc(i.name)}</span><span class="st ${s.c}">${esc(s.t)}</span></div>
+  <div class="sub">${i.holder?`อยู่กับ <b style="color:var(--ink)">${esc(i.holder)}</b> · คืนภายใน ${clock(i.due)}`:'ไม่มีใครยืม · ไม่รู้ว่าใครเอาไป'}</div></div>`}
+function alertCard(a){return`<div class="alert ${a.lv}"><span class="ic">!</span><div><div class="nm">${esc(a.t)}</div><div class="sub">${esc(a.d)}</div></div><button class="sm" data-open="${a.i.id}">ดู</button></div>`}
+function update(){
+  $('clock').textContent=clock(S.min);renderNav();renderPhone();renderPop();
+  if(page==='overview'){
+    const all=S.items.length,free=S.items.filter(i=>status(i).k==='free').length,use=S.items.filter(i=>i.holder).length,al=alerts().length;
+    H.stats=`<div class="stat"><b>${all}</b><span>ของทั้งหมด</span></div><div class="stat ok"><b>${free}</b><span>ว่าง อยู่ในพื้นที่</span></div><div class="stat use"><b>${use}</b><span>มีคนยืมอยู่</span></div><div class="stat bad"><b>${al}</b><span>ต้องตาม</span></div>`;
+    H.areas=AREAS.map(a=>{const its=S.items.filter(i=>i.est===a.id);return`<div class="area" data-go="map"><div class="t">${a.name}<span class="gw">gateway ออนไลน์</span></div>
+      <div class="sub">${its.length} ชิ้นอยู่ในห้อง</div><div class="pills">${its.map(i=>`<span class="pill">${esc(i.name)}</span>`).join('')||'<span class="sub">ไม่มีของ</span>'}</div></div>`}).join('');
+    const outs=S.items.filter(i=>i.est==='OUT');H.outs=outs.map(outItem).join('')||'<p class="empty">ของทุกชิ้นอยู่ในพื้นที่</p>';
+    H.ovAlerts=alerts().slice(0,3).map(alertCard).join('')||'<p class="empty">ไม่มีแจ้งเตือน</p>';
+  }
+  if(page==='items'){
+    const F=[['all','ทั้งหมด'],['free','ว่าง'],['use','มีคนยืม'],['alert','ต้องตาม']];
+    H.chips=F.map(([k,t])=>`<button class="${filter===k?'on':''}" data-f="${k}">${t}</button>`).join('');
+    H.rows=rowsFor().map(i=>{const s=status(i);return`<tr class="row ${S.sel===i.id?'sel':''}" data-sel="${i.id}"><td><div class="nm">${esc(i.name)}</div><div class="sub">${i.g} · ${i.id}${i.led>0?' · <span class="ledtag led">● LED กระพริบ</span>':''}</div></td>
+      <td><span class="st ${s.c}">${esc(s.t)}</span></td><td class="hide-s">${loc(i)}</td><td class="hide-s n" style="color:${i.bat<20?'var(--bad)':'inherit'}">${i.bat}%</td></tr>`}).join('')||'<tr><td colspan="4" class="empty">ไม่พบของที่ค้นหา</td></tr>';
+    renderDetail();
+  }
+  if(page==='map'){renderPlan();const outs=S.items.filter(i=>i.est==='OUT');H.outs=outs.map(outItem).join('')||'<p class="empty">ของทุกชิ้นอยู่ในพื้นที่</p>'}
+  if(page==='requests'){
+    const sig=S.me+JSON.stringify(S.reqs.map(r=>[r.id,r.status,r.reply]));if(sig===reqSig)return;reqSig=sig;
+    const inc=S.reqs.filter(r=>r.to===S.me),out=S.reqs.filter(r=>r.from===S.me);
+    H.inc=inc.map(r=>`<div class="req ${r.status==='pending'?'new':''}"><div><b>${esc(r.from)}</b> ขอใช้ <b>${esc(it(r.item).name)}</b> · ${r.t}</div>
+      ${r.status==='pending'?`<div class="sub">LED บนแท็กกำลังกระพริบ · เลือกตอบ หรือส่งต่อให้เขาเลย</div>`+replyUI(r,'cr'):`<div class="sub">คุณตอบ: “${esc(r.reply)}”</div>`}</div>`).join('')||'<p class="empty">ยังไม่มีใครขอใช้ของที่คุณยืม · กดปุ่ม “จำลอง” ด้านบนเพื่อดูตัวอย่าง</p>';
+    H.outReq=out.map(r=>`<div class="req"><div>ขอ <b>${esc(it(r.item).name)}</b> จาก ${esc(r.to)} · ${r.t}</div><div class="${r.reply?'':'sub'}">${r.reply?'ตอบกลับ: “'+esc(r.reply)+'”':'รอคำตอบ… LED บนแท็กกำลังกระพริบเตือน'}</div></div>`).join('')||'<p class="empty">ยังไม่ได้ขอใช้ของ ไปที่หน้า “ของทั้งหมด” แล้วกด “ขอใช้”</p>';
+  }
+  if(page==='alerts')H.alList=alerts().map(alertCard).join('')||'<p class="empty">ไม่มีแจ้งเตือน</p>';
+  if(page==='history')H.logList=S.log.map(l=>`<div><span>${l.t}</span><div>${l.txt}</div></div>`).join('')||'<p class="empty">ยังไม่มีประวัติ</p>';
+}
+let rTick=0;
+function renderDetail(){
+  const i=it(S.sel);if(!i){H.detTop='';H.detR='';return}const s=status(i);const mine=i.holder===S.me;
+  const rs=AREAS.map(a=>({a,v:i.ema[a.id]??-100})),best=Math.max(...rs.map(x=>x.v));
+  H.detTop=`<div class="row2" style="justify-content:space-between"><p class="big">${esc(i.name)}</p><span class="st ${s.c}">${esc(s.t)}</span></div>
+   <dl class="kv"><dt>อยู่ที่</dt><dd>${loc(i)}</dd><dt>ห้องประจำ</dt><dd>${AN(i.home)}</dd><dt>ผู้ยืม</dt><dd>${i.holder?esc(i.holder)+' · คืนภายใน '+clock(i.due):'–'}</dd><dt>แบตแท็ก</dt><dd style="color:${i.bat<20?'var(--bad)':'inherit'}">${i.bat}%</dd></dl>
+   <div class="acts">${i.holder&&!mine?`<button class="pri" data-ask="${i.id}">ขอใช้จาก ${esc(i.holder)}</button>`:''}<button data-led="${i.id}">${ico('M12 3v2M12 19v2M5 12H3M21 12h-2M6 6l1.5 1.5M16.5 16.5L18 18M6 18l1.5-1.5M16.5 7.5L18 6M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',16)} กระพริบ LED</button><button data-nfc="${i.id}">จำลองแตะ NFC ที่ของ</button></div>`;
+  H.detR=`<div><div class="sub" style="margin-bottom:6px">สัญญาณที่ gateway แต่ละตัวได้ยิน (dBm)</div><div class="rssi">${i.room==='OUT'?'<p class="empty">ไม่มี gateway ไหนเห็นแท็ก → นอกพื้นที่</p>':rs.map(x=>`<div><span>${x.a.name.replace('ห้องชมรมถ่ายภาพ','ห้องชมรม').replace('ห้องเก็บของแล็บ','ห้องเก็บของ')}</span><span class="bar"><i class="${x.v===best?'best':''}" style="width:${Math.max(0,Math.min(100,(x.v+100)*1.9))}%"></i></span><span class="n">${x.v.toFixed(0)}</span></div>`).join('')}</div></div>`;
+}
+function renderPlan(){
+  let h=`<rect width="640" height="385" rx="12" fill="#f3f6fc"/><rect x="20" y="178" width="600" height="30" rx="6" fill="#e8eefb"/><text x="320" y="198" fill="#8592ab" font-size="12" text-anchor="middle">ทางเดิน</text>`;
+  AREAS.forEach(a=>{const its=S.items.filter(i=>i.est===a.id);
+    h+=`<rect x="${a.x}" y="${a.y}" width="${a.w}" height="${a.h}" rx="10" fill="#fff" stroke="#cfd9ec" stroke-width="1.5"/><text x="${a.x+14}" y="${a.y+24}" fill="#16223a" font-size="14" font-weight="600">${a.name}</text>
+     <g transform="translate(${a.x+a.w-24},${a.y+18})"><circle r="10" fill="#1f4fd8"/><path d="M-4 3 L0 -4 L4 3" fill="none" stroke="#fff" stroke-width="1.8"/></g>`;
+    its.forEach((i,k)=>{const cx=a.x+22+Math.floor(k/4)*140,cy=a.y+50+(k%4)*24,s=status(i);const col=s.k==='bad'?'#c62f2f':s.k==='warn'?'#a85d00':i.holder?'#1f4fd8':'#12805c';
+      h+=`<g data-open="${i.id}" style="cursor:pointer"><circle cx="${cx}" cy="${cy}" r="7" fill="${col}"/>${i.led>0?`<circle class="led" cx="${cx}" cy="${cy}" r="12" fill="none" stroke="#1f4fd8" stroke-width="3"/>`:''}
+      <text x="${cx+14}" y="${cy+4}" fill="#16223a" font-size="12">${esc(i.name.length>16?i.name.slice(0,15)+'…':i.name)}</text></g>`})});
+  H.plan=h;
+}
+function renderPhone(){
+  const id=$('nfc').dataset.id;if(!id||!$('nfc').classList.contains('on'))return;const i=it(id),s=status(i),mine=i.holder===S.me;
+  const rq=S.reqs.filter(r=>r.item===id&&r.to===S.me&&r.status==='pending');
+  H.phone=`<div class="url">tracker.app/item/${i.id}</div><div class="nfc">${ico('M6 8.5a6 6 0 0 1 0 7M9.5 6a10 10 0 0 1 0 12M13 4a13 13 0 0 1 0 16',16)} เปิดจากการแตะ NFC</div>
+   <h3>${esc(i.name)}</h3><span class="st ${s.c}">${esc(s.t)}</span><div class="sub" style="margin-top:6px">เข้าสู่ระบบเป็น ${esc(S.me)}</div><div class="stack">
+   ${rq.map(r=>`<div class="rq"><div><b>${esc(r.from)}</b> ขอใช้ของชิ้นนี้</div>${QUICK.map(x=>`<button data-rep="${r.id}" data-t="${x}">${x}</button>`).join('')}<button class="pri" data-hand="${r.id}">ส่งต่อให้ ${esc(r.from)} เลย</button></div>`).join('')}
+   ${!i.holder?`<button class="pri" data-borrow="${i.id}">ยืม (คืนภายใน 3 ชม.)</button>`:mine?`<button class="pri" data-ret="${i.id}">คืน</button>`:`<button class="pri" data-ask="${i.id}">ขอใช้จาก ${esc(i.holder)}</button>`}
+   <button data-close="1">ปิด</button></div>`;
+}
+function renderPop(){
+  const r=S.reqs.find(x=>x.to===S.me&&x.status==='pending'&&!x.seen),el=$('pop');
+  if(!r||page==='requests'||$('nfc').classList.contains('on')){el.classList.remove('on');el.dataset.rid='';return}
+  if(el.dataset.rid==String(r.id)&&el.classList.contains('on'))return;
+  el.dataset.rid=r.id;el.classList.add('on');
+  el.innerHTML=`<div class="row2" style="justify-content:space-between"><b>มีคนขอใช้ของที่คุณยืม</b><button class="sm" data-seen="${r.id}" aria-label="ปิด">×</button></div>
+   <div><b>${esc(r.from)}</b> ขอใช้ <b>${esc(it(r.item).name)}</b> · ${r.t}</div><div class="sub">LED บนแท็กกำลังกระพริบเตือนคุณ</div>${replyUI(r,'pr')}`;
+}
+function openNfc(id){$('nfc').dataset.id=id;$('nfc').classList.add('on');renderPhone()}
+function closeNfc(){$('nfc').classList.remove('on')}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-mini],[data-hand],[data-custom],[data-seen],[data-ask],[data-led],[data-nfc],[data-rep],[data-borrow],[data-ret],[data-close],[data-sel],[data-open],[data-f],[data-go]');if(!b)return;const d=b.dataset;
+  if(d.hand){handoff(+d.hand);$('pop').dataset.rid=''}
+  else if(d.custom){const v=($(d.pre+d.custom)||{}).value||'';if(!v.trim()){toast('พิมพ์ข้อความก่อนกดส่ง');return}reply(+d.custom,v.trim());$('pop').dataset.rid=''}
+  else if(d.seen){S.reqs.find(x=>x.id==d.seen).seen=true}
+  else if(d.mini){$('shell').classList.toggle('mini')}
+  else if(d.ask)ask(d.ask,S.me);else if(d.led)flash(d.led);else if(d.nfc){S.sel=d.nfc;openNfc(d.nfc)}else if(d.rep){reply(+d.rep,d.t);$('pop').dataset.rid=''}
+  else if(d.borrow)borrow(d.borrow,S.me);else if(d.ret)giveBack(d.ret);else if(d.close)closeNfc();else if(d.sel)S.sel=d.sel;
+  else if(d.open){S.sel=d.open;go('items');return}else if(d.f)filter=d.f;else if(d.go){go(d.go);return}
+  update();
+});
+$('nfc').addEventListener('click',e=>{if(e.target.id==='nfc')closeNfc()});
+$('who').innerHTML=USERS.map(u=>`<option>${u}</option>`).join('');
+$('who').onchange=e=>{S.me=e.target.value;update()};
+$('plus').onclick=()=>{S.min+=60;update()};
+$('reset').onclick=()=>start();
+// ---- demo ----
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const cap=t=>{$('cap').textContent=t;$('cap').classList.toggle('on',!!t)};
+const setUser=u=>{S.me=u;$('who').value=u};
+$('demo').onclick=async()=>{
+  if(demoRun)return;demoRun=true;start();q='';filter='all';
+  cap('1 · บอสแตะ NFC ที่กล้องชมรม แล้วกด “ยืม”');setUser('บอส');go('items');S.sel='C01';openNfc('C01');await wait(2600);borrow('C01','บอส');update();await wait(1400);closeNfc();
+  cap('2 · บอสเอากล้องออกไปถ่ายงาน → ระบบรู้ว่าออกนอกพื้นที่ และอยู่กับบอส');it('C01').room='OUT';go('overview');await wait(3400);
+  cap('3 · มายด์อยู่ห้องชมรม เปิด Dashboard ในมือถือ ค้นหา “กล้อง”');setUser('มายด์');q='กล้อง';go('items');S.sel='C01';update();await wait(3000);
+  cap('4 · มายด์กด “ขอใช้” → LED บนกล้องกระพริบเตือนบอส');ask('C01','มายด์');update();await wait(3000);
+  cap('5 · บอสเห็นไฟกระพริบ และเห็นคำขอบน Dashboard → กด “ส่งต่อให้มายด์เลย”');setUser('บอส');update();await wait(3400);
+  const r=S.reqs.find(x=>x.item==='C01'&&x.status==='pending');if(r){handoff(r.id);$('pop').dataset.rid=''}update();await wait(1200);
+  cap('6 · ระบบเปลี่ยนผู้ยืมเป็นมายด์ให้อัตโนมัติ ไม่ต้องคืนแล้วยืมใหม่');setUser('มายด์');go('requests');toast('บอส ส่งต่อ กล้อง Sony A7 IV ให้คุณแล้ว');await wait(3400);
+  cap('7 · ฝั่งแล็บ: Oscilloscope #1 ว่างอยู่ห้อง 702 → กดให้ LED กระพริบ หาเจอทันที');q='Oscilloscope';S.sel='L01';flash('L01');go('items');await wait(3200);
+  cap('8 · มีคนหยิบไมค์ออกจากห้องชมรมโดยไม่ยืม → ผู้ดูแลเห็นแจ้งเตือนสีแดง');q='';setUser('อ.วิชัย (ผู้ดูแล)');it('C03').room='OUT';go('alerts');await wait(5000);
+  cap('');demoRun=false;
+};
+function start(keepPage){clearInterval(timer);S=fresh();prevUnauth={};S.items.forEach(i=>{for(let k=0;k<6;k++)locate(i);prevUnauth[i.id]=!i.holder&&status(i).k!=='free'});
+  $('who').value=S.me;closeNfc();if(!keepPage)test=null;timer=setInterval(tick,1000);route()}
+start();
+}
+</script>
+</body>
+</html>
